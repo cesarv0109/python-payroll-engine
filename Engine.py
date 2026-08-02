@@ -25,6 +25,14 @@ class Employee:
     is_active: bool = True
     pay_history: List[PayProfile] = field(default_factory=list)
 
+    '''def __init__(self, id: str, first_name: str, last_name: str, ssn: str,
+                 hire_date: date):
+        self.id = id
+        self.first_name = first_name
+        self.last_name = last_name
+        self.ssn = ssn
+        self.hire_date = hire_date '''
+
     @property
     def current_pay_profile(self) -> PayProfile:
         if not self.pay_history:
