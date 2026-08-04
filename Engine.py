@@ -1,53 +1,28 @@
-from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Dict
-from enum import Enum
-from datetime import date
-from typing import List, Optional
-
-class PayType(Enum):
-    HOURLY = "HOURLY"
-    SALARIED = "SALARIED"
-
-@dataclass
-class PayProfile:
-    pay_type: PayType
-    pay_rate: Decimal
-    effective_date: date
-
-@dataclass
-class Employee:
-    id: str
-    first_name: str
-    last_name: str
-    ssn: str
-    hire_date : date
-    is_active: bool = True
-    pay_history: List[PayProfile] = field(default_factory=list)
-
-    '''def __init__(self, id: str, first_name: str, last_name: str, ssn: str,
-                 hire_date: date):
-        self.id = id
-        self.first_name = first_name
-        self.last_name = last_name
-        self.ssn = ssn
-        self.hire_date = hire_date '''
-
-    @property
-    def current_pay_profile(self) -> PayProfile:
-        if not self.pay_history:
-            raise ValueError(f"Employee {self.id} has no assigned pay rate history.")
-        return self.pay_history[-1]
+from models import Employee, PayType, PayProfile
+from db_manager import init_db, get_all_employees, save_employee
 
 class PayrollEngine:
 
     def __init__(self):
+        init_db() #Ensures database & table exist.
         self.employees: Dict[str, Employee] = {}
+        self.load_from_db() #Loads existing data on startup.
+
+    def load_from_db(self):
+        """Populates in-memory dictionary from SQLite."""
+        saved_employees = get_all_employees()
+        for emp in saved_employees:
+            self.employees[emp.id] = emp
 
     def add_employee(self, employee: Employee):
+        #Update in memory O(1) ash map
         self.employees[employee.id] = employee
+        #Persist new additions to SQLite database
+        save_employee(employee)
 
-    def validate_hours(self, hours):
+    def validate_hours(self, hours: Decimal):
         return Decimal("0") <= hours <= Decimal("100")
 
     def calculate_gross_pay(self, employee_id: str, hours_worked: Decimal) -> Decimal:
